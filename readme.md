@@ -1,6 +1,14 @@
 Johan is a simple AI agent that can, with instruction, perform basic tasks such as walking, pathfinding, and chopping logs.
 Johan is powered by Groq's free tier.
 
+Create a groq API key from their website. Then, create a file called ".env" in your main folder. It has no name and its filetype is .env. In it, put your API key.
+
+The file should look JUST like this, with your API key instead:
+
+GROQ_API_KEY=your api key
+
+No spaces, parenthases or anything like that. Save it and close.
+
 To run Johan, install the Minecraft server files for your prefered Minecraft version. It's recommended to use 1.21.10, but you can likely use any version post 1.21.
 Run the minecraft server and then close the server process.
 A new file called settings.json will have populated your server folder. In it, changed 'cracked' to TRUE. This allows players with unverified Minecraft accounts to join your server, and Johan does not own one.

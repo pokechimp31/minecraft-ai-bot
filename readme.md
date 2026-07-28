@@ -1,0 +1,16 @@
+Johan is a simple AI agent that can, with instruction, perform basic tasks such as walking, pathfinding, and chopping logs.
+Johan is powered by Groq's free tier.
+
+To run Johan, install the Minecraft server files for your prefered Minecraft version. It's recommended to use 1.21.10, but you can likely use any version post 1.21.
+Run the minecraft server and then close the server process.
+A new file called settings.json will have populated your server folder. In it, changed 'cracked' to TRUE. This allows players with unverified Minecraft accounts to join your server, and Johan does not own one.
+
+Run the server file again.
+Join it from your client (address: localhost).
+Open a terminal window from Johan's main filefolder. Run "npm start" in this terminal and Johan should join your server!
+
+Johan's memory consists of the past 3 messages. This can be changed by altering line 1 of memory.js. Keep in mind that higher memory counts, when combined with some editing of Johan's prompt, will give him some more personality. However, this exponentially increases the amount of credits you'll consume. Groq is generous, but you will burn through your credits rather fast so it's not advised to bump memory count past 3.
+
+To change Johan's personality, simply change the prompt starting on line 6 of groq.js.
+
+Enjoy!

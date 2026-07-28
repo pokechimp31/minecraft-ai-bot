@@ -1,0 +1,16 @@
+{
+  "name": "minecraft-ai-bot",
+  "version": "1.0.0",
+  "description": "Minecraft companion bot powered by Groq AI",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "groq-sdk": "^1.2.1",
+    "mineflayer": "^4.23.0",
+    "mineflayer-pathfinder": "^2.4.5",
+    "screenshot-desktop": "^1.15.4"
+  }
+}

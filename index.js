@@ -55,11 +55,11 @@ bot.on('chat', async (username, message) => {
         pendingAction = action // re-ask
         return
       }
-      if (count > 256) {
-        bot.chat("That's a lot... capping at 256 so I don't disappear forever lol")
+      if (count > 64) {
+        bot.chat("That's a lot... capping at 64 so I don't disappear forever lol")
       }
 
-      const target = Math.min(count, 256)
+      const target = Math.min(count, 64)
       bot.chat(`On it, going for ${target} logs!`)
 
       chopping.chopLogs(target, username, (msg) => {
@@ -116,12 +116,12 @@ bot.on('chat', async (username, message) => {
     }
   } catch (err) {
     console.error('❌ Error:', err)
-    bot.chat("Sorry, my brain glitched for a sec. Try again?")
+    bot.chat("Sorry, I encountered an error.")
   }
 })
 
-bot.on('kicked', reason => console.log('⚠️  Bot was kicked:', reason))
-bot.on('error', err => console.error('❌ Bot error:', err.message))
+bot.on('kicked', reason => console.log('Bot was kicked:', reason))
+bot.on('error', err => console.error('Bot error:', err.message))
 bot.on('end', () => {
   console.log('🔌 Bot disconnected. Reconnecting in 5s...')
   setTimeout(() => {

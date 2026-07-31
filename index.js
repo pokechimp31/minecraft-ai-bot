@@ -96,7 +96,7 @@ bot.on('chat', async (username, message) => {
   if (now - lastResponseTime < COOLDOWN_MS) return
   lastResponseTime = now
 
-  console.log(`💬 [${username}]: ${message}`)
+  console.log(`💬[${username}]: ${message}`)
 
   try {
     const gameState = actions.getGameState(username)
@@ -106,16 +106,16 @@ bot.on('chat', async (username, message) => {
     if (chatText) {
       bot.chat(chatText)
       memory.addMessage(bot.username, chatText)
-      console.log(`🤖 [${bot.username}]: ${chatText}`)
+      console.log(` [${bot.username}]: ${chatText}`)
     }
 
     await actions.dispatch(action, bot)
 
     if (action.action !== 'chat_only') {
-      console.log(`🎮 Action: ${JSON.stringify(action)}`)
+      console.log(`Action: ${JSON.stringify(action)}`)
     }
   } catch (err) {
-    console.error('❌ Error:', err)
+    console.error('Error:', err)
     bot.chat("Sorry, I encountered an error.")
   }
 })

@@ -31,8 +31,8 @@ async function equipAxe() {
   if (axe) await bot.equip(axe, 'hand')
 }
 
-// Chop logs directly above the given position, return how many were chopped.
-// Stops early once `maxCount` logs have been chopped.
+// Chop logs directly above the given position, staying grounded.
+// Only chops what's within reach, no pathfinding/climbing involved.
 async function chopColumnAbove(position, maxCount) {
   let count = 0
   let checkPos = position.offset(0, 1, 0)
@@ -40,9 +40,14 @@ async function chopColumnAbove(position, maxCount) {
     if (stopRequested) break
     const block = bot.blockAt(checkPos)
     if (!block || !LOG_TYPES.includes(block.name)) break
+
+    // Reach check only — no movement. If it's out of reach, stop here
+    // rather than pathfinding/climbing toward it.
+    if (!bot.canDigBlock(block)) break
+
     try {
-      await bot.pathfinder.goto(new goals.GoalNear(checkPos.x, checkPos.y, checkPos.z, 0.5))
       await equipAxe()
+      await bot.lookAt(block.position.offset(0.5, 0.5, 0.5))
       await bot.dig(block)
       count++
       await sleep(200)
@@ -52,7 +57,34 @@ async function chopColumnAbove(position, maxCount) {
   return count
 }
 
-async function collectDrops(position) {
+// Resolves once a condition has been met
+function waitForCollects(expectedCount, timeoutMs) {
+  return new Promise(resolve => {
+    let collected = 0
+
+    const onCollect = (collector) => {
+      if (collector === bot.entity) {
+        collected++
+        if (collected >= expectedCount) {
+          bot.removeListener('playerCollect', onCollect)
+          clearTimeout(timer)
+          resolve(collected)
+        }
+      }
+    }
+
+    const timer = setTimeout(() => {
+      bot.removeListener('playerCollect', onCollect)
+      resolve(collected) // return however many we actually got before giving up
+    }, timeoutMs)
+
+    bot.on('playerCollect', onCollect)
+  })
+}
+
+// Walks to where logs were dropped and waits for confirmed pickup.
+// Returns the number actually confirmed collected (may be less than expectedCount).
+async function collectDrops(position, expectedCount) {
   try {
     await bot.pathfinder.goto(new goals.GoalNear(
       Math.floor(position.x),
@@ -60,11 +92,14 @@ async function collectDrops(position) {
       Math.floor(position.z),
       1
     ))
-    await sleep(600)
   } catch { /* ignore */ }
+
+  // Give items time to fall and settle before confirming, scaled by count
+  const timeoutMs = 1500 + expectedCount * 500
+  return await waitForCollects(expectedCount, timeoutMs)
 }
 
-async function dropLogsToPlayer(username) {
+async function dropLogsToPlayer(username, amountToDrop) {
   const player = bot.players[username]?.entity
   if (!player) return false
 
@@ -80,9 +115,13 @@ async function dropLogsToPlayer(username) {
     ))
   } catch { /* get as close as possible */ }
 
+  let remaining = amountToDrop
   for (const log of logs) {
+    if (remaining <= 0) break
+    const tossCount = Math.min(log.count, remaining)
     try {
-      await bot.toss(log.type, null, log.count)
+      await bot.toss(log.type, null, tossCount)
+      remaining -= tossCount
       await sleep(100)
     } catch { /* skip */ }
   }
@@ -127,7 +166,7 @@ async function chopLogs(targetCount, username, onProgress) {
     const logPos = candidates[0]
 
     try {
-      await bot.pathfinder.goto(new goals.GoalNear(logPos.x, logPos.y, logPos.z, 1))
+      await bot.pathfinder.goto(new goals.GoalNear(logPos.x, logPos.y, logPos.z, 0.4))
     } catch {
       await sleep(500)
       continue
@@ -143,16 +182,21 @@ async function chopLogs(targetCount, username, onProgress) {
     try {
       const digPos = blockStillThere.position.clone()
       await bot.dig(blockStillThere)
-      collected++
+      let attempted = 1 // base log — dug successfully, not yet confirmed collected
 
-      // Chop the rest of the column, but only up to the remaining target
-      if (collected < targetCount) {
-        const remaining = targetCount - collected
-        const extra = await chopColumnAbove(digPos, remaining)
-        collected += extra
+      // Only chop the column if we still need more, based on what's confirmed so far
+      if (collected + attempted < targetCount) {
+        const remaining = targetCount - collected - attempted
+        attempted += await chopColumnAbove(digPos, remaining)
       }
 
-      await collectDrops(digPos)
+      // Nothing gets added to `collected` until collectDrops confirms it
+      const actuallyCollected = await collectDrops(digPos, attempted)
+      collected += actuallyCollected
+
+      if (actuallyCollected < attempted) {
+        onProgress(`Missed ${attempted - actuallyCollected} log(s) that fell somewhere.`)
+      }
 
       if (collected % 8 === 0 && collected < targetCount) {
         onProgress(`Got ${collected}/${targetCount} logs, keep going...`)
@@ -172,7 +216,7 @@ async function chopLogs(targetCount, username, onProgress) {
   if (collected >= targetCount) {
     onProgress(`Got all ${targetCount} logs! Coming to drop them off...`)
     await sleep(800)
-    const dropped = await dropLogsToPlayer(username)
+    const dropped = await dropLogsToPlayer(username, collected)
     onProgress(dropped ? `Dropped the logs for you!` : `Done! Couldn't find you to drop them though.`)
   }
 }
